@@ -34,10 +34,11 @@ private struct StudentDetailContent: View {
     @Query private var places: [ClassPlace]
     @State private var sheet: Sheet?
     @State private var asksToArchive = false
+    @State private var ticked: Payment?
     @State private var error: String?
 
     enum Sheet: String, Identifiable {
-        case payment, edit, transfer
+        case edit, transfer
         var id: String { rawValue }
     }
 
@@ -56,11 +57,8 @@ private struct StudentDetailContent: View {
         return result
     }
 
-    private func monthList(_ periods: [Period]) -> String {
-        let thisYear = Period.current.year
-        let names = periods.prefix(12).map { $0.year == thisYear ? $0.monthName : $0.title }
-        let list = names.joined(separator: ", ")
-        return periods.count > 12 ? "\(list) and \(periods.count - 12) more" : list
+    private func tick(_ period: Period) {
+        attempt($error) { ticked = try Ledger(context).markPaid(student, period: period, currency: settings.currency) }
     }
 
     var body: some View {
@@ -82,12 +80,14 @@ private struct StudentDetailContent: View {
                     }
                 }
                 .padding(.vertical, 4)
-                Button { sheet = .payment } label: { Label("Record payment", systemImage: "plus.circle.fill") }
             }
 
-            if !unpaid.isEmpty {
-                Section("Unpaid months") {
-                    Text(monthList(unpaid)).foregroundStyle(Color.due)
+            Section(unpaid.isEmpty ? "Payments" : "Tap a month to mark it paid") {
+                if unpaid.isEmpty { Text("Nothing is owed.").foregroundStyle(.secondary) }
+                ForEach(unpaid) { period in
+                    Button { tick(period) } label: { TickRow(title: period.title, detail: nil, isPaid: false) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Mark \(period.title) as paid")
                 }
             }
 
@@ -147,11 +147,11 @@ private struct StudentDetailContent: View {
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .payment: RecordPaymentView(student: student)
             case .edit: StudentFormView(student: student)
             case .transfer: TransferView(students: [student])
             }
         }
+        .tickNotice($ticked)
         .errorAlert($error)
     }
 }

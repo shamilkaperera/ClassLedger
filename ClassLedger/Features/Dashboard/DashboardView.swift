@@ -15,7 +15,7 @@ struct DashboardView: View {
     @State private var showsReports = false
 
     enum QuickAction: String, Identifiable {
-        case payment, student, batch
+        case student, batch
         var id: String { rawValue }
     }
 
@@ -51,7 +51,6 @@ struct DashboardView: View {
         }
         .sheet(item: $sheet) { action in
             switch action {
-            case .payment: RecordPaymentView()
             case .student: StudentFormView(student: nil)
             case .batch: BatchFormView(batch: nil)
             }
@@ -114,7 +113,7 @@ struct DashboardView: View {
 
     private var quickActions: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-            actionButton("Record payment", "plus.circle.fill") { sheet = .payment }
+            actionButton("Mark payments", "checkmark.circle.fill") { tab = .payments }
             actionButton("Add student", "person.badge.plus") { sheet = .student }
             actionButton("New batch", "rectangle.stack.badge.plus") { sheet = .batch }
             actionButton("Reports", "chart.bar.fill") { showsReports = true }
@@ -137,7 +136,7 @@ struct DashboardView: View {
     private var backupReminder: some View {
         Button { tab = .settings } label: {
             HStack(spacing: 12) {
-                Image(systemName: "externaldrive.badge.timemachine").font(.title3).foregroundStyle(Color.due)
+                Image(systemName: "externaldrive").font(.title3).foregroundStyle(Color.due)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Time for a backup").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     Text("Your records exist only on this iPhone. Open Settings, then Backup.")
@@ -155,7 +154,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Recent payments").font(.headline).padding(.horizontal, 4)
             if payments.isEmpty {
-                Card { Text("Payments you record will appear here.").font(.subheadline).foregroundStyle(.secondary) }
+                Card { Text("Students you mark as paid will appear here.").font(.subheadline).foregroundStyle(.secondary) }
             } else {
                 VStack(spacing: 0) {
                     let recent = Array(payments.prefix(6))

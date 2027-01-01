@@ -53,6 +53,7 @@ struct BackupPayload: Codable, Equatable, Sendable {
         func known(_ id: UUID?, in ids: Set<UUID>) -> Bool { id.map(ids.contains) ?? true }
 
         try check(currencyCode.count == 3, "The currency is missing.")
+        try check(batches.allSatisfy { $0.feeMinor >= 0 && $0.feeMinor <= Money.maximumMinor }, "A batch has an invalid fee.")
         try check(places.allSatisfy { batchIDs.contains($0.batchID) }, "A class place has no batch.")
         try check(Set(students.map(\.number)).count == students.count, "Two students share a student ID.")
         try check(students.allSatisfy { $0.number > 0 && !$0.fullName.trimmed.isEmpty }, "A student record is incomplete.")

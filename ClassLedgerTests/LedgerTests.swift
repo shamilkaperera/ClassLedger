@@ -192,6 +192,28 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(try all(Payment.self).count, 2)
     }
 
+    func testTickingUsesTheBatchFee() throws {
+        let student = try makeStudent()
+        let january = Period(key: 202601)!
+        assertThrows(.noClass("Nimal Perera")) { try ledger.markPaid(student, period: january, currency: "LKR") }
+        let (batch, places) = try makeBatch()
+        try ledger.transfer([student], toBatch: batch.id, place: places[0].id, note: "")
+        assertThrows(.noFee("Physics")) { try ledger.markPaid(student, period: january, currency: "LKR") }
+
+        try ledger.editBatch(batch, name: "Physics", academicYear: "2027", notes: "", feeMinor: 250_000)
+        let other = try makeStudent("Kamal", batch: batch, place: places[0])
+        let payment = try ledger.markPaid(other, period: january, currency: "LKR")
+        XCTAssertEqual(payment.amountMinor, 250_000)
+        assertThrows(.alreadyPaid(period: "January 2026", reference: payment.reference)) {
+            try ledger.markPaid(other, period: january, currency: "LKR")
+        }
+        try ledger.undoTick(payment)
+        XCTAssertEqual(try report(202601).paid.count, 0)
+        try ledger.editBatch(batch, name: "Physics", academicYear: "2027", notes: "", feeMinor: 300_000)
+        XCTAssertEqual(try ledger.markPaid(other, period: january, currency: "LKR").amountMinor, 300_000)
+        XCTAssertEqual(payment.amountMinor, 250_000, "A new fee must not change old payments")
+    }
+
     func testPaymentValidation() throws {
         let student = try makeStudent()
         assertThrows(.invalidAmount) { try pay(student, 202601, 0) }

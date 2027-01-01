@@ -64,7 +64,8 @@ struct Ledger {
     // MARK: Batches and places
 
     @discardableResult
-    func createBatch(name: String, academicYear: String, notes: String, places: [String]) throws -> Batch {
+    func createBatch(name: String, academicYear: String, notes: String, feeMinor: Int = 0,
+                     places: [String]) throws -> Batch {
         let name = try Validation.name(name, field: "batch name")
         let year = try Validation.name(academicYear, field: "academic year")
         try ensureBatchIsUnique(name: name, year: year, excluding: nil)
@@ -75,7 +76,7 @@ struct Ledger {
             placeNames.append(place)
         }
 
-        let batch = Batch(name: name, academicYear: year, notes: notes.trimmed, createdAt: now())
+        let batch = Batch(name: name, academicYear: year, feeMinor: feeMinor, notes: notes.trimmed, createdAt: now())
         context.insert(batch)
         for place in placeNames {
             context.insert(ClassPlace(batchID: batch.id, name: place, createdAt: now()))
@@ -86,18 +87,20 @@ struct Ledger {
         return batch
     }
 
-    func editBatch(_ batch: Batch, name: String, academicYear: String, notes: String) throws {
+    func editBatch(_ batch: Batch, name: String, academicYear: String, notes: String, feeMinor: Int? = nil) throws {
         let name = try Validation.name(name, field: "batch name")
         let year = try Validation.name(academicYear, field: "academic year")
         if !batch.isArchived { try ensureBatchIsUnique(name: name, year: year, excluding: batch.id) }
 
         let changes = Self.changes([
-            ("Name", batch.name, name), ("Academic year", batch.academicYear, year), ("Notes", batch.notes, notes.trimmed)
+            ("Name", batch.name, name), ("Academic year", batch.academicYear, year), ("Notes", batch.notes, notes.trimmed),
+            ("Monthly fee", Self.feeText(batch.feeMinor), Self.feeText(feeMinor ?? batch.feeMinor))
         ])
         guard !changes.isEmpty else { return }
         batch.name = name
         batch.academicYear = year
         batch.notes = notes.trimmed
+        if let feeMinor { batch.feeMinor = feeMinor }
         batch.updatedAt = now()
         audit(.batchEdited, batch.id, name, changes)
         try save()
@@ -298,8 +301,7 @@ struct Ledger {
         }
 
         // The class is taken from the period being paid for, so late payments land in the right batch.
-        let history = try enrollments(of: student.id)
-        let enrollment = history.last { $0.covers(period) } ?? history.last
+        let enrollment = try enrollment(of: student, for: period)
         let batch = try enrollment?.batchID.flatMap { try find(Batch.self, $0) }
         let place = try enrollment?.placeID.flatMap { try find(ClassPlace.self, $0) }
         let isOpen = enrollment?.endedAt == nil
@@ -317,6 +319,22 @@ struct Ledger {
               "\(payment.amountText) for \(period.title)")
         try save()
         return payment
+    }
+
+    /// Marks a month as fully paid, today, at the batch's monthly fee.
+    @discardableResult
+    func markPaid(_ student: Student, period: Period, currency: String) throws -> Payment {
+        guard let batchID = try enrollment(of: student, for: period)?.batchID, let batch = try find(Batch.self, batchID) else {
+            throw LedgerError.noClass(student.fullName)
+        }
+        guard batch.feeMinor > 0 else { throw LedgerError.noFee(batch.name) }
+        return try recordPayment(student: student, period: period, amountMinor: batch.feeMinor, currency: currency,
+                                 paidAt: now(), note: "")
+    }
+
+    /// Takes back a tick made by mistake. It is kept in the history as a reversal.
+    func undoTick(_ payment: Payment) throws {
+        try reversePayment(payment, reason: "Ticked by mistake")
     }
 
     func reversePayment(_ payment: Payment, reason: String) throws {
@@ -347,6 +365,15 @@ struct Ledger {
     func enrollments(of studentID: UUID) throws -> [Enrollment] {
         try fetch(FetchDescriptor<Enrollment>(predicate: #Predicate { $0.studentID == studentID }))
             .sorted { $0.startedAt < $1.startedAt }
+    }
+
+    /// The student's class for a month. Months before the student had any batch count toward the first one joined.
+    private func enrollment(of student: Student, for period: Period) throws -> Enrollment? {
+        let history = try enrollments(of: student.id)
+        let covering = history.last { $0.covers(period) }
+        if let covering, covering.batchID != nil { return covering }
+        return history.first { $0.batchID != nil && $0.startedAt >= (covering?.startedAt ?? .distantPast) }
+            ?? history.last { $0.batchID != nil } ?? covering ?? history.last
     }
 
     func className(batchID: UUID?, placeID: UUID?) throws -> String {
@@ -464,6 +491,8 @@ struct Ledger {
     private func audit(_ action: AuditAction, _ id: UUID?, _ summary: String, _ detail: String = "") {
         context.insert(AuditEntry(timestamp: now(), action: action.rawValue, entityID: id, summary: summary, detail: detail))
     }
+
+    private static func feeText(_ minor: Int) -> String { minor == 0 ? "" : Money.plain(minor, currency: AppSettings.storedCurrency) }
 
     private static func changes(_ fields: [(String, String, String)]) -> String {
         fields.filter { $0.1 != $0.2 }

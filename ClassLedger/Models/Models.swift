@@ -11,16 +11,20 @@ final class Batch {
     var id: UUID
     var name: String
     var academicYear: String
+    /// The full monthly fee. Ticking a student as paid records exactly this amount.
+    var feeMinor: Int
     var notes: String
     var isArchived: Bool
     var archivedAt: Date?
     var createdAt: Date
     var updatedAt: Date
 
-    init(id: UUID = UUID(), name: String, academicYear: String, notes: String = "", createdAt: Date = Date()) {
+    init(id: UUID = UUID(), name: String, academicYear: String, feeMinor: Int = 0, notes: String = "",
+         createdAt: Date = Date()) {
         self.id = id
         self.name = name
         self.academicYear = academicYear
+        self.feeMinor = feeMinor
         self.notes = notes
         self.isArchived = false
         self.archivedAt = nil

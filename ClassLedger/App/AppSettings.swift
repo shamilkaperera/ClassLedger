@@ -5,16 +5,17 @@ import Observation
 @MainActor
 @Observable
 final class AppSettings {
+    nonisolated static let defaultCurrency = "LKR"
+    nonisolated static var storedCurrency: String { UserDefaults.standard.string(forKey: "currency") ?? defaultCurrency }
+
     private(set) var currency: String
     private(set) var lastBackup: Date?
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        currency = defaults.string(forKey: "currency") ?? Locale.current.currency?.identifier ?? "LKR"
+        currency = defaults.string(forKey: "currency") ?? Self.defaultCurrency
         lastBackup = defaults.object(forKey: "lastBackup") as? Date
-        // Saved at once, so travelling with a different region setting never changes the currency.
-        defaults.set(currency, forKey: "currency")
     }
 
     func setCurrency(_ code: String) {

@@ -9,6 +9,7 @@ struct BatchRecord: BackupRecord {
     var id: UUID
     var name: String
     var academicYear: String
+    var feeMinor: Int
     var notes: String
     var isArchived: Bool
     var archivedAt: Date?
@@ -22,6 +23,7 @@ extension Batch {
             id: id,
             name: name,
             academicYear: academicYear,
+            feeMinor: feeMinor,
             notes: notes,
             isArchived: isArchived,
             archivedAt: archivedAt,
@@ -39,6 +41,7 @@ extension Batch {
         id = record.id
         name = record.name
         academicYear = record.academicYear
+        feeMinor = record.feeMinor
         notes = record.notes
         isArchived = record.isArchived
         archivedAt = record.archivedAt

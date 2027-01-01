@@ -180,7 +180,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shamilkaperera.classledger;
 			};
 			name = Debug;
 		};
@@ -196,7 +196,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shamilkaperera.classledger;
 			};
 			name = Release;
 		};
@@ -213,7 +213,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shamilkaperera.classledger.tests;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClassLedger.app/ClassLedger";
 			};
 			name = Debug;
@@ -222,7 +222,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shamilkaperera.classledger.tests;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClassLedger.app/ClassLedger";
 			};
 			name = Release;
@@ -375,7 +375,7 @@
 		C1A5500000000000000000E2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shamilkaperera.classledger.uitests;
 				TEST_TARGET_NAME = ClassLedger;
 			};
 			name = Debug;
@@ -383,7 +383,7 @@
 		C1A5500000000000000000E3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shamilkaperera.classledger.uitests;
 				TEST_TARGET_NAME = ClassLedger;
 			};
 			name = Release;

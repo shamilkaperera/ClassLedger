@@ -2,23 +2,35 @@
 
 Offline tuition management for iPhone. SwiftUI, SwiftData, CryptoKit, LocalAuthentication and the iOS Keychain. No servers, accounts or outside packages. Requires iOS 17 or later.
 
-## Install from Windows
+## Daily use
 
-iOS apps can only be compiled on a Mac, so GitHub's Mac computers do that step. The internet is used only to build and install; the app itself never connects.
+1. Create a batch once, with its monthly fee.
+2. Add students to it.
+3. Each month, open **Payments** and tap each student who has paid. That is all. The reference code is created for you.
 
-1. Create a repository on github.com and upload everything in this folder, including `.github`.
-2. Open the **Actions** tab and wait for **Build ClassLedger**. It should turn green.
-3. Open the finished run and download **ClassLedger-ipa**. Unzip it to get `ClassLedger.ipa`.
-4. Install [Sideloadly](https://sideloadly.io) on Windows, connect the iPhone by cable, drop in the `.ipa`, and sign in with your Apple ID.
-5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, then trust your Apple ID under **Settings > General > VPN & Device Management**.
+## Give it to someone with a link (TestFlight)
 
-If it is red, the logs are attached to the run as `logs`.
+This needs the paid Apple Developer Program. Setup is done once:
 
-**Apps signed with a free Apple ID stop opening after 7 days.** Install the same `.ipa` again with the same Apple ID to renew it. Do not delete the app first: that deletes the records. A paid Apple Developer account extends this to a year.
+1. In App Store Connect, create an app named ClassLedger with the bundle ID `com.shamilkaperera.classledger`. Register that ID first under Certificates, Identifiers & Profiles.
+2. In App Store Connect, under Users and Access > Integrations, create an API key with the Admin role.
+3. In this repository, under Settings > Secrets and variables > Actions, add `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY` (the full text of the `.p8` file) and `APPLE_TEAM_ID`. Never share these anywhere else.
+4. In the Actions tab, run **Send to TestFlight**.
+5. In App Store Connect > TestFlight, create an external group, add the build, and turn on the public link. Apple reviews the first build before the link works.
+
+Each TestFlight build works for 90 days; run step 4 again before then. For a link that doesn't expire, submit the app to the App Store and request unlisted distribution.
+
+## Install by cable from Windows (free)
+
+1. In the **Actions** tab, open the newest green **Build ClassLedger** run, download **ClassLedger-ipa** and unzip it.
+2. Install [Sideloadly](https://sideloadly.io), connect the iPhone by cable, drop in `ClassLedger.ipa`, and sign in with an Apple ID.
+3. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, then trust the Apple ID under **Settings > General > VPN & Device Management**.
+
+**Apps signed with a free Apple ID stop opening after 7 days.** Install the same file again with the same Apple ID to renew it. Never delete the app first: that deletes the records.
 
 ## Try it on a Windows laptop
 
-There is no iPhone simulator for Windows, but the same build run also makes **ClassLedger-simulator**. Download it, unzip it once to get `ClassLedger-simulator.zip`, and upload that zip to [appetize.io](https://appetize.io), which shows a working iPhone in the browser. Use made-up students only: that copy runs on someone else's server. The app on your own iPhone stays offline.
+There is no iPhone simulator for Windows, but the same build run also makes **ClassLedger-simulator**. Download it from the run, then unzip it once to get `ClassLedger-simulator.zip`, and upload that zip to [appetize.io](https://appetize.io), which shows a working iPhone in the browser. Use made-up students only: that copy runs on someone else's server. The app on your own iPhone stays offline.
 
 ## Install from a Mac
 
@@ -26,7 +38,8 @@ Open `ClassLedger.xcodeproj` in Xcode 16 or later, choose your team under Signin
 
 ## Rules the app enforces
 
-- One active payment per student per month. To correct one, reverse it with a reason and record it again. Part payments are not supported.
+- One full payment per student per month, at the batch's monthly fee. Undo a wrong tick straight away, or reverse it later with a reason.
+- Changing a fee never alters past payments.
 - Payments are never edited or deleted. A reference is never reused, even after a reversal.
 - Student IDs (`CL-0001`) are never reused.
 - Transfers keep history. A late payment counts toward the class the student was in during that month.
@@ -55,7 +68,8 @@ Backups appear in the Files app under On My iPhone > ClassLedger > Backups, and 
 | `Services` | `Ledger` (every change), reports, backup and restore |
 | `Security` | Keychain, PIN rules, Face ID, lock window |
 | `Features` | Screens |
-| `ClassLedgerTests` | 33 automated tests |
+| `ClassLedgerUITests` | A full walkthrough of the app, with pictures on the `screens` branch |
+| `ClassLedgerTests` | 34 automated tests |
 
 `scripts/check_offline.sh` fails the build if network or logging code is ever added.
 
@@ -63,7 +77,7 @@ Backups appear in the Files app under On My iPhone > ClassLedger > Backups, and 
 
 1. Set a PIN, lock, and unlock with Face ID and with the PIN.
 2. Create a batch with two places, register a student, and transfer them.
-3. Record a payment, copy the reference, then try to pay the same month again. It should be refused.
-4. Reverse the payment and check the activity log.
+3. Tick the student as paid, undo it, and tick again.
+4. Open the receipt, reverse the payment, and check the activity log.
 5. Create a backup, then restore it. It should report nothing to restore.
 6. Leave the app with a sheet open. The app switcher should show only the cover.

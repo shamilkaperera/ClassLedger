@@ -28,6 +28,7 @@ private struct BatchDetailContent: View {
     let students: [Student]
 
     @Environment(\.modelContext) private var context
+    @Environment(AppSettings.self) private var settings
     @State private var showsEdit = false
     @State private var showsNewPlace = false
     @State private var editedPlace: ClassPlace?
@@ -39,6 +40,7 @@ private struct BatchDetailContent: View {
         List {
             Section {
                 InfoRow(title: "Academic year", value: batch.academicYear)
+                InfoRow(title: "Monthly fee", value: batch.feeMinor > 0 ? Money.format(batch.feeMinor, currency: settings.currency) : "")
                 InfoRow(title: "Students", value: String(students.count))
                 if !batch.notes.isEmpty { Text(batch.notes) }
                 if batch.isArchived { StatusPill(status: .archived) }

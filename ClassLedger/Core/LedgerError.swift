@@ -11,6 +11,8 @@ enum LedgerError: LocalizedError, Equatable {
     case studentArchived
     case nothingToTransfer
     case invalidAmount
+    case noClass(String)
+    case noFee(String)
     case invalidPeriod
     case futurePaymentDate
     case alreadyPaid(period: String, reference: String)
@@ -35,6 +37,8 @@ enum LedgerError: LocalizedError, Equatable {
         case .studentArchived: return "This student is archived. Restore the student first."
         case .nothingToTransfer: return "These students are already in that batch and place."
         case .invalidAmount: return "Enter an amount greater than zero."
+        case .noClass(let student): return "\(student) is not in a batch yet. Add the student to a batch first, so the app knows the fee."
+        case .noFee(let batch): return "Set the monthly fee for \(batch) first. You only need to do this once."
         case .invalidPeriod: return "Choose a valid payment period."
         case .futurePaymentDate: return "The payment date can't be in the future."
         case .alreadyPaid(let period, let reference):
