@@ -1,0 +1,41 @@
+name: Publish the web app
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'webtests/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test webtests/*.mjs
+      - run: pip install playwright && python -m playwright install --with-deps webkit
+      - name: Use the app in Safari's engine
+        run: python webtests/browser_test.py webkit
+      - name: Use the app in Chrome
+        run: python webtests/browser_test.py
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: pages
+        uses: actions/deploy-pages@v4

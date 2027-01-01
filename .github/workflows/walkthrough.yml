@@ -2,9 +2,6 @@ name: Walk through the app
 
 # Taps through the app on a simulated iPhone and puts pictures on the "screens" branch.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:

@@ -2,6 +2,17 @@
 
 A simple, fully offline iPhone app for tracking which tuition students have paid. SwiftUI, SwiftData, LocalAuthentication, CryptoKit and the iOS Keychain. No servers, accounts or outside packages. Requires iOS 17 or later.
 
+## Two versions
+
+- **Web app** (`web`): free, installed from a link, never expires. Published by GitHub Pages.
+- **iPhone app** (`ClassLedger`): native, needs TestFlight, the App Store or a weekly cable install.
+
+Backup files from one open in the other.
+
+## Publishing the web app
+
+Turn it on once under Settings > Pages > Source: **GitHub Actions**. After that, every change in `web` is tested and published by itself. When changing any file in `web`, also raise `VERSION` in `web/sw.js`, so phones pick up the new copy.
+
 ## Daily use
 
 1. Create a batch with its class places, then add students.
