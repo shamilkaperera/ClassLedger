@@ -88,7 +88,7 @@ final class WalkthroughTests: XCTestCase {
         tap(button("More"))
         tap(button("Transfer"))
         see("Past payments and reports stay")
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Batch'")).firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Batch,'")).firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Physics Theory'")).firstMatch)
         picture("transfer")
         tap(app.navigationBars["Transfer"].buttons["Transfer"])

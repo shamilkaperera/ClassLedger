@@ -124,7 +124,7 @@ struct DashboardView: View {
     private func actionButton(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: icon).font(.title3).foregroundStyle(Color.brand)
+                Image(systemName: icon).font(.title3).foregroundStyle(Color.brand).frame(height: 26)
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

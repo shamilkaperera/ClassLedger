@@ -52,13 +52,18 @@ struct StatusPill: View {
     let status: Status
 
     var body: some View {
-        Label(status.text, systemImage: status.icon)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(status.color)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(status.color.opacity(0.13), in: Capsule())
-            .fixedSize()
+        // Not a `Label`: inside a list, labels get list-row spacing that breaks a small badge.
+        HStack(spacing: 4) {
+            Image(systemName: status.icon)
+            Text(status.text).lineLimit(1)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(status.color)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(status.color.opacity(0.13), in: Capsule())
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }
 

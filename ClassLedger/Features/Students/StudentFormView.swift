@@ -99,6 +99,8 @@ struct StudentFormView: View {
             .padding(.bottom, 8)
         }
         .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(Color.canvas)
         .navigationTitle("Registered")
         .navigationBarTitleDisplayMode(.inline)
     }
