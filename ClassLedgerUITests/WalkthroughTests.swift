@@ -31,6 +31,13 @@ final class WalkthroughTests: XCTestCase {
         element.tap()
     }
 
+    /// Touches the screen exactly where the words are, as a finger would.
+    private func touch(_ text: String) {
+        let element = app.staticTexts[text].firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "Missing \(text)")
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     private func button(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
 
     private func see(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -105,9 +112,9 @@ final class WalkthroughTests: XCTestCase {
         picture("students-one-paid")
 
         // Filter, search, details, move.
-        tap(app.staticTexts["All batches"].firstMatch)
+        touch("All batches")
         tap(app.buttons["2027 Theory"].firstMatch)
-        tap(app.staticTexts["All places"].firstMatch)
+        touch("All places")
         tap(app.buttons["Kuliyapitiya"].firstMatch)
         see("0 of 1 paid")
         picture("filtered")
