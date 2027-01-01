@@ -84,21 +84,22 @@ final class Payment {
     var studentID: UUID
     var studentNumber: Int
     var studentName: String
-    var className: String
+    /// Batch and place. Not called `className`, which Apple's storage classes already use.
+    var classText: String
     var periodID: UUID
     var periodName: String
     var paidAt: Date
     /// Set when a tick is undone. The record stays, and its code is never used again.
     var undoneAt: Date?
 
-    init(id: UUID = UUID(), code: String, studentID: UUID, studentNumber: Int, studentName: String, className: String,
+    init(id: UUID = UUID(), code: String, studentID: UUID, studentNumber: Int, studentName: String, classText: String,
          periodID: UUID, periodName: String, paidAt: Date) {
         self.id = id
         self.code = code
         self.studentID = studentID
         self.studentNumber = studentNumber
         self.studentName = studentName
-        self.className = className
+        self.classText = classText
         self.periodID = periodID
         self.periodName = periodName
         self.paidAt = paidAt

@@ -134,7 +134,7 @@ struct PaymentRecord: BackupRecord {
     var studentID: UUID
     var studentNumber: Int
     var studentName: String
-    var className: String
+    var classText: String
     var periodID: UUID
     var periodName: String
     var paidAt: Date
@@ -149,7 +149,7 @@ extension Payment {
             studentID: studentID,
             studentNumber: studentNumber,
             studentName: studentName,
-            className: className,
+            classText: classText,
             periodID: periodID,
             periodName: periodName,
             paidAt: paidAt,
@@ -158,7 +158,7 @@ extension Payment {
     }
 
     convenience init(_ record: PaymentRecord) {
-        self.init(code: record.code, studentID: record.studentID, studentNumber: record.studentNumber, studentName: record.studentName, className: record.className, periodID: record.periodID, periodName: record.periodName, paidAt: record.paidAt)
+        self.init(code: record.code, studentID: record.studentID, studentNumber: record.studentNumber, studentName: record.studentName, classText: record.classText, periodID: record.periodID, periodName: record.periodName, paidAt: record.paidAt)
         apply(record)
     }
 
@@ -168,7 +168,7 @@ extension Payment {
         studentID = record.studentID
         studentNumber = record.studentNumber
         studentName = record.studentName
-        className = record.className
+        classText = record.classText
         periodID = record.periodID
         periodName = record.periodName
         paidAt = record.paidAt

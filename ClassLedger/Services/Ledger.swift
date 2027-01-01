@@ -117,7 +117,7 @@ struct Ledger {
         let batch = try all(Batch.self).first { $0.id == student.batchID }?.name ?? ""
         let place = try all(ClassPlace.self).first { $0.id == student.placeID }?.name ?? ""
         let payment = Payment(code: code, studentID: student.id, studentNumber: student.number,
-                              studentName: student.fullName, className: "\(batch), \(place)",
+                              studentName: student.fullName, classText: "\(batch), \(place)",
                               periodID: period.id, periodName: period.name, paidAt: now())
         context.insert(payment)
         try save()

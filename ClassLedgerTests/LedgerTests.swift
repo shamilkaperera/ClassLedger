@@ -89,7 +89,7 @@ final class LedgerTests: XCTestCase {
         let payment = try ledger.markPaid(student, in: period())
         XCTAssertTrue(ReceiptCode.isValid(payment.code))
         XCTAssertEqual(payment.paidAt, day(2027, 1, 10))
-        XCTAssertEqual(payment.className, "2027 Theory, Panala")
+        XCTAssertEqual(payment.classText, "2027 Theory, Panala")
         assertThrows(.alreadyPaid) { try ledger.markPaid(student, in: period()) }
         XCTAssertEqual(try ledger.all(Payment.self).count, 1)
     }

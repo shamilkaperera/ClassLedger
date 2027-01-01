@@ -64,11 +64,6 @@ struct ReceiptView: View {
         }
         .presentationDetents([.fraction(0.72), .large])
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            copied = false
-        }
     }
 
     private func buttonLabel(_ title: String, _ icon: String) -> some View {
