@@ -2,66 +2,31 @@ import XCTest
 @testable import ClassLedger
 
 final class CoreTests: XCTestCase {
-    private let english = Locale(identifier: "en_LK")
-    private let german = Locale(identifier: "de_DE")
-
-    func testPeriodArithmetic() {
-        XCTAssertNil(Period(key: 202613))
-        XCTAssertNil(Period(key: 202600))
-        let december = Period(key: 202612)!
-        XCTAssertEqual(december.adding(1).key, 202701)
-        XCTAssertEqual(december.adding(-12).key, 202512)
-        XCTAssertEqual(Period(key: 202701)!.adding(-1).key, 202612)
-        XCTAssertEqual(december.title, "December 2026")
-        XCTAssertTrue(december.contains(december.start))
-        XCTAssertFalse(december.contains(december.end))
-        XCTAssertEqual(Period(containing: december.end.addingTimeInterval(-1)), december)
+    func testMonthTitle() {
+        let date = Calendar.ledger.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23))!
+        XCTAssertEqual(date.monthTitle, "December 2026")
+        XCTAssertEqual(date.addingTimeInterval(7_200).monthTitle, "January 2027")
     }
 
-    func testMoneyParsing() {
-        func parse(_ text: String, _ currency: String = "LKR") -> Int? { Money.parse(text, currency: currency, locale: english) }
-        XCTAssertEqual(parse("2500"), 250_000)
-        XCTAssertEqual(parse("2,500.5"), 250_050)
-        XCTAssertEqual(parse("1,00,000"), 10_000_000)
-        XCTAssertEqual(parse(".50"), nil)
-        XCTAssertEqual(parse("0.50"), 50)
-        XCTAssertEqual(parse("2500", "JPY"), 2500)
-        XCTAssertEqual(parse("1.234", "KWD"), 1234)
-        for bad in ["", "0", "-5", "abc", "1.234", "1.2.3", "2,50", "1e5", "99999999999999999999"] { XCTAssertNil(parse(bad), bad) }
-        XCTAssertEqual(Money.parse("2.500,50", currency: "EUR", locale: german), 250_050)
-        XCTAssertNil(Money.parse("2.5", currency: "EUR", locale: german), "Ambiguous in German, so it must not become 25")
-        XCTAssertEqual(Money.plain(250_005, currency: "LKR"), "2500.05")
-    }
-
-    func testReferences() throws {
+    func testReceiptCodes() throws {
         var seen = Set<String>()
         for _ in 0..<5_000 {
-            let reference = try ReferenceGenerator.next()
-            XCTAssertTrue(ReferenceGenerator.isValid(reference))
-            seen.insert(reference)
+            let code = try ReceiptCode.next()
+            XCTAssertTrue(ReceiptCode.isValid(code))
+            seen.insert(code)
         }
         XCTAssertEqual(seen.count, 5_000)
-        XCTAssertEqual(ReferenceGenerator.alphabet.count, 32)
-        XCTAssertFalse(ReferenceGenerator.isValid("ABCD0000"))
-        XCTAssertEqual(ReferenceGenerator.display("ABCDEFGH"), "ABCD EFGH")
+        XCTAssertEqual(ReceiptCode.alphabet.count, 32)
+        XCTAssertFalse(ReceiptCode.isValid("ABCD0000"))
+        XCTAssertEqual(ReceiptCode.display("ABCDEFGH"), "ABCD-EFGH")
     }
 
     func testStudentSearch() {
         func found(_ query: String) -> Bool {
-            StudentSearch.matches(query: query, name: "Nimal Perera", code: "CL-0042", phones: ["+94 77 123 4567"])
+            StudentSearch.matches(query: query, name: "Nimal Perera", code: "CL-0042", phone: "+94 77 123 4567")
         }
         for query in ["", "nimal", "PERERA nim", "cl-0042", "42", "0771234567", "077 123", "1234567"] { XCTAssertTrue(found(query), query) }
         for query in ["kamal", "43", "0719999999", "nimal silva"] { XCTAssertFalse(found(query), query) }
-    }
-
-    func testCSVEscaping() {
-        XCTAssertEqual(CSV.field("plain"), "plain")
-        XCTAssertEqual(CSV.field("a,\"b\""), "\"a,\"\"b\"\"\"")
-        XCTAssertEqual(CSV.field("=SUM(A1)"), "'=SUM(A1)")
-        XCTAssertEqual(CSV.field("-2+3"), "'-2+3")
-        XCTAssertEqual(CSV.field("+94 77 123 4567"), "+94 77 123 4567")
-        XCTAssertEqual(CSV.field("line\r\nbreak"), "\"line\r\nbreak\"")
-        XCTAssertEqual(Array(CSV.data(header: ["නම"], rows: []).prefix(3)), [0xEF, 0xBB, 0xBF])
     }
 
     func testKeyDerivationMatchesPublishedVector() throws {
@@ -118,43 +83,32 @@ final class CredentialTests: XCTestCase {
 
     func testPINIsStoredOnlyAsAHash() throws {
         try credentials.setPIN("493817")
-        XCTAssertEqual(try credentials.verify("493817", kind: .pin), .accepted)
+        XCTAssertEqual(try credentials.verify("493817"), .accepted)
         XCTAssertFalse(store.items.values.contains { String(decoding: $0, as: UTF8.self).contains("493817") })
     }
 
     func testRepeatedFailuresLockOut() throws {
         try credentials.setPIN("493817")
-        for left in [4, 3, 2, 1] { XCTAssertEqual(try credentials.verify("000001", kind: .pin), .rejected(attemptsLeft: left)) }
-        XCTAssertEqual(try credentials.verify("000001", kind: .pin), .lockedOut(30))
-        XCTAssertEqual(try credentials.verify("493817", kind: .pin), .lockedOut(30), "Even the right PIN has to wait")
+        for left in [4, 3, 2, 1] { XCTAssertEqual(try credentials.verify("000001"), .rejected(attemptsLeft: left)) }
+        XCTAssertEqual(try credentials.verify("000001"), .lockedOut(30))
+        XCTAssertEqual(try credentials.verify("493817"), .lockedOut(30), "Even the right PIN has to wait")
 
         clock += 86_400
-        XCTAssertEqual(try credentials.verify("493817", kind: .pin), .lockedOut(30), "Changing the clock must not help")
+        XCTAssertEqual(try credentials.verify("493817"), .lockedOut(30), "Changing the clock must not help")
 
         uptime += 31
-        XCTAssertEqual(try credentials.verify("000001", kind: .pin), .lockedOut(60))
+        XCTAssertEqual(try credentials.verify("000001"), .lockedOut(60))
         uptime += 61
-        XCTAssertEqual(try credentials.verify("493817", kind: .pin), .accepted)
-        XCTAssertEqual(try credentials.verify("000001", kind: .pin), .rejected(attemptsLeft: 4), "Success resets the count")
+        XCTAssertEqual(try credentials.verify("493817"), .accepted)
+        XCTAssertEqual(try credentials.verify("000001"), .rejected(attemptsLeft: 4), "Success resets the count")
     }
 
     func testLockoutSurvivesRestart() throws {
         try credentials.setPIN("493817")
-        for _ in 0..<5 { _ = try credentials.verify("000001", kind: .pin) }
+        for _ in 0..<5 { _ = try credentials.verify("000001") }
         uptime = 5
         XCTAssertEqual(try credentials.lockoutRemaining(), 30)
         clock += 31
         XCTAssertEqual(try credentials.lockoutRemaining(), 0)
-    }
-
-    func testPasswordReplacesPIN() throws {
-        try credentials.setPIN("493817")
-        XCTAssertEqual(try credentials.activeKind(), .pin)
-        XCTAssertThrowsError(try credentials.setPassword("short"))
-        try credentials.setPassword("a longer password")
-        XCTAssertEqual(try credentials.activeKind(), .password)
-        XCTAssertEqual(try credentials.verify("a longer password", kind: .password), .accepted)
-        try credentials.removePassword()
-        XCTAssertEqual(try credentials.activeKind(), .pin)
     }
 }

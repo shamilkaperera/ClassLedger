@@ -19,8 +19,7 @@ struct LockScreen: View {
                 SetupView()
             } else if security.state == .locked {
                 // Face ID starts once the app is in front, not while it is still opening.
-                CredentialEntry(title: "ClassLedger", subtitle: security.usesPassword ? "Enter your password" : "Enter your PIN",
-                                startsBiometrics: !security.isCovered) { security.unlock() }
+                PINEntry(title: "ClassLedger", subtitle: "Enter your PIN", startsBiometrics: !security.isCovered) { security.unlock() }
             }
             if security.isCovered {
                 Color.canvas.ignoresSafeArea()
@@ -92,30 +91,25 @@ struct NewPINEntry: View {
     }
 }
 
-/// Face ID, PIN or password, whichever is set up. Used to unlock and to confirm sensitive actions.
-struct CredentialEntry: View {
+/// Face ID or PIN. Used to unlock and to confirm sensitive actions.
+struct PINEntry: View {
     @Environment(AppSecurity.self) private var security
     let title: String
     let subtitle: String
     var startsBiometrics = true
     let onSuccess: () -> Void
 
-    @State private var secret = ""
+    @State private var pin = ""
     @State private var problem: String?
     @State private var waitUntil: TimeInterval?
     @State private var isChecking = false
     @State private var triedBiometrics = false
-    @FocusState private var passwordFocused: Bool
 
     var body: some View {
-        Group {
-            if security.usesPassword { passwordForm } else {
-                PINPad(title: title, subtitle: subtitle, problem: problem, pin: $secret,
-                       isDisabled: isChecking || waitUntil != nil, biometricIcon: biometricIcon,
-                       onBiometrics: { Task { await useBiometrics() } },
-                       onComplete: { check($0) })
-            }
-        }
+        PINPad(title: title, subtitle: subtitle, problem: problem, pin: $pin,
+               isDisabled: isChecking || waitUntil != nil, biometricIcon: biometricIcon,
+               onBiometrics: { Task { await useBiometrics() } },
+               onComplete: { check($0) })
         .task(id: startsBiometrics) {
             showWaitIfNeeded()
             guard startsBiometrics, !triedBiometrics else { return }
@@ -131,42 +125,12 @@ struct CredentialEntry: View {
         return name == "Touch ID" ? "touchid" : "faceid"
     }
 
-    private var passwordForm: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            AppMark()
-            Text(title).font(.title2.weight(.semibold))
-            Text(problem ?? subtitle)
-                .font(.subheadline)
-                .foregroundStyle(problem == nil ? Color.secondary : Color.red)
-                .multilineTextAlignment(.center)
-            SecureField("Password", text: $secret)
-                .textContentType(.password)
-                .focused($passwordFocused)
-                .submitLabel(.go)
-                .onSubmit { check(secret) }
-                .padding(14)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            PrimaryButton(title: "Unlock", isBusy: isChecking) { check(secret) }
-                .disabled(secret.isEmpty || waitUntil != nil)
-            if let biometricIcon {
-                Button { Task { await useBiometrics() } } label: {
-                    Image(systemName: biometricIcon).font(.title)
-                }
-                .accessibilityLabel("Unlock with \(security.biometricName ?? "Face ID")")
-            }
-            Spacer()
-            Spacer()
-        }
-        .padding(.horizontal, 32)
-    }
-
     private func useBiometrics() async {
         if await security.authenticateWithBiometrics(reason: "Unlock your student and payment records") { onSuccess() }
     }
 
     private func check(_ entered: String) {
-        guard !entered.isEmpty, !isChecking, waitUntil == nil else { return }
+        guard !isChecking, waitUntil == nil else { return }
         isChecking = true
         Task {
             do {
@@ -175,15 +139,14 @@ struct CredentialEntry: View {
                     problem = nil
                     onSuccess()
                 case .rejected(let left):
-                    let name = security.usesPassword ? "password" : "PIN"
-                    problem = left <= 2 ? "Wrong \(name). \(left) \(left == 1 ? "try" : "tries") left before a wait." : "Wrong \(name). Try again."
+                    problem = left <= 2 ? "Wrong PIN. \(left) \(left == 1 ? "try" : "tries") left before a wait." : "Wrong PIN. Try again."
                 case .lockedOut(let seconds):
                     beginWait(seconds)
                 }
             } catch {
                 problem = error.localizedDescription
             }
-            secret = ""
+            pin = ""
             isChecking = false
         }
     }
@@ -309,7 +272,7 @@ struct ConfirmIdentitySheet: View {
 
     var body: some View {
         NavigationStack {
-            CredentialEntry(title: "Confirm it's you", subtitle: reason) {
+            PINEntry(title: "Confirm it's you", subtitle: reason) {
                 dismiss()
                 Task {
                     // Lets this sheet finish closing, so the next sheet or alert can appear.

@@ -20,7 +20,7 @@ enum SecureRandom {
 
 /// Eight characters from a 32-character alphabet. 0, O, 1 and I are left out because they are
 /// easily confused when read aloud. 32 divides 256 evenly, so no character is favoured.
-enum ReferenceGenerator {
+enum ReceiptCode {
     static let length = 8
     static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
 
@@ -28,13 +28,13 @@ enum ReferenceGenerator {
         String(try SecureRandom.bytes(length).map { alphabet[Int($0) % alphabet.count] })
     }
 
-    static func isValid(_ reference: String) -> Bool {
-        reference.count == length && reference.allSatisfy { alphabet.contains($0) }
+    static func isValid(_ code: String) -> Bool {
+        code.count == length && code.allSatisfy { alphabet.contains($0) }
     }
 
-    /// "ABCD EFGH" is easier to read out than one block.
-    static func display(_ reference: String) -> String {
-        guard reference.count == length else { return reference }
-        return "\(reference.prefix(4)) \(reference.suffix(4))"
+    /// "K7P9X2M4" is stored; "K7P9-X2M4" is shown, copied and shared.
+    static func display(_ code: String) -> String {
+        guard code.count == length else { return code }
+        return "\(code.prefix(4))-\(code.suffix(4))"
     }
 }

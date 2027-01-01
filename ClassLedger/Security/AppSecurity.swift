@@ -12,30 +12,21 @@ final class AppSecurity {
     private(set) var hasUnlocked = false
     /// True while the app is not in front, so the app switcher shows a cover instead of records.
     private(set) var isCovered = false
-    private(set) var usesPassword = false
     private(set) var biometricsEnabled: Bool
-    /// Seconds in the background before locking.
-    private(set) var backgroundDelay: Int
-    /// Seconds without a touch before locking. 0 means never.
-    private(set) var idleDelay: Int
     private(set) var startupError: String?
 
     @ObservationIgnored let credentials: Credentials
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var backgroundedAt: TimeInterval?
     @ObservationIgnored private var lastTouch: TimeInterval = 0
     @ObservationIgnored private var idleTask: Task<Void, Never>?
 
-    static let backgroundChoices = [0, 30, 60, 300]
-    static let idleChoices = [60, 120, 300, 600, 0]
+    /// Seconds without a touch before the app locks by itself.
+    private static let idleLimit: TimeInterval = 180
 
     init(credentials: Credentials = Credentials(store: KeychainStore()), defaults: UserDefaults = .standard) {
         self.credentials = credentials
         self.defaults = defaults
-        defaults.register(defaults: ["biometrics": false, "backgroundDelay": 0, "idleDelay": 120])
         biometricsEnabled = defaults.bool(forKey: "biometrics")
-        backgroundDelay = defaults.integer(forKey: "backgroundDelay")
-        idleDelay = defaults.integer(forKey: "idleDelay")
     }
 
     /// Call once at launch, before the database is opened.
@@ -45,8 +36,7 @@ final class AppSecurity {
             // The Keychain outlives a deleted app. With no database there is nothing left to protect,
             // so a PIN from an earlier installation is cleared.
             if !storeExists, !defaults.bool(forKey: "setupDone") { try credentials.clearAll() }
-            state = try credentials.isSet(.pin) ? .locked : .needsSetup
-            usesPassword = try credentials.isSet(.password)
+            state = try credentials.hasPIN() ? .locked : .needsSetup
         } catch {
             // If the Keychain can't be read the app stays locked; it never falls back to open.
             state = .locked
@@ -63,16 +53,14 @@ final class AppSecurity {
         unlock()
     }
 
-    func verify(_ secret: String) async throws -> Credentials.Outcome {
+    func verify(_ pin: String) async throws -> Credentials.Outcome {
         let credentials = credentials
-        let kind: Credentials.Kind = usesPassword ? .password : .pin
-        return try await Task.detached(priority: .userInitiated) { try credentials.verify(secret, kind: kind) }.value
+        return try await Task.detached(priority: .userInitiated) { try credentials.verify(pin) }.value
     }
 
     func unlock() {
         state = .unlocked
         hasUnlocked = true
-        backgroundedAt = nil
         noteActivity()
         watchForIdle()
     }
@@ -89,28 +77,15 @@ final class AppSecurity {
 
     func didEnterBackground() {
         isCovered = true
-        guard state == .unlocked else { return }
-        if backgroundDelay == 0 {
-            lock()
-        } else {
-            backgroundedAt = credentials.uptime()
-        }
+        lock()
     }
 
-    func didBecomeActive() {
-        if let since = backgroundedAt {
-            if credentials.uptime() - since >= TimeInterval(backgroundDelay) { lock() }
-            // Time away is governed by the background setting only, so the idle timer starts afresh.
-            noteActivity()
-        }
-        backgroundedAt = nil
-        isCovered = false
-    }
+    func didBecomeActive() { isCovered = false }
 
     func noteActivity() { lastTouch = credentials.uptime() }
 
     private func lockIfIdle() {
-        if idleDelay > 0, credentials.uptime() - lastTouch >= TimeInterval(idleDelay) { lock() }
+        if credentials.uptime() - lastTouch >= Self.idleLimit { lock() }
     }
 
     private func watchForIdle() {
@@ -126,27 +101,7 @@ final class AppSecurity {
 
     // MARK: Settings
 
-    func setBackgroundDelay(_ seconds: Int) {
-        backgroundDelay = seconds
-        defaults.set(seconds, forKey: "backgroundDelay")
-    }
-
-    func setIdleDelay(_ seconds: Int) {
-        idleDelay = seconds
-        defaults.set(seconds, forKey: "idleDelay")
-    }
-
     func changePIN(_ pin: String) throws { try credentials.setPIN(pin) }
-
-    func setPassword(_ password: String) throws {
-        try credentials.setPassword(password)
-        usesPassword = true
-    }
-
-    func removePassword() throws {
-        try credentials.removePassword()
-        usesPassword = false
-    }
 
     // MARK: Face ID
 
@@ -180,7 +135,7 @@ final class AppSecurity {
     private func evaluateBiometrics(reason: String) async -> Bool {
         let context = LAContext()
         context.localizedFallbackTitle = ""
-        context.localizedCancelTitle = usesPassword ? "Use password" : "Use PIN"
+        context.localizedCancelTitle = "Use PIN"
         return (try? await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)) ?? false
     }
 

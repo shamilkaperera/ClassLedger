@@ -31,8 +31,8 @@ enum Validation {
 }
 
 enum StudentSearch {
-    /// Matches name, student ID, or either phone number. "077 123" also finds "+94 77 123".
-    static func matches(query: String, name: String, code: String, phones: [String]) -> Bool {
+    /// Matches name, student ID or phone number. "077 123" also finds "+94 77 123".
+    static func matches(query: String, name: String, code: String, phone: String) -> Bool {
         let text = query.folded
         guard !text.isEmpty else { return true }
 
@@ -48,6 +48,6 @@ enum StudentSearch {
         if let typed = Int(queryDigits), let number = Int(code.digitsOnly), typed == number { return true }
         let localDigits = queryDigits.hasPrefix("0") ? String(queryDigits.dropFirst()) : queryDigits
         guard localDigits.count >= 3 else { return false }
-        return phones.contains { $0.digitsOnly.contains(localDigits) }
+        return phone.digitsOnly.contains(localDigits)
     }
 }

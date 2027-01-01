@@ -3,14 +3,12 @@ import Foundation
 enum CredentialError: LocalizedError, Equatable {
     case invalidPIN
     case weakPIN
-    case shortPassword
     case notSet
 
     var errorDescription: String? {
         switch self {
         case .invalidPIN: return "The PIN must be exactly six digits."
         case .weakPIN: return "This PIN is too easy to guess. Avoid repeated or consecutive digits."
-        case .shortPassword: return "Use a password of at least 8 characters."
         case .notSet: return "No PIN has been set."
         }
     }
@@ -43,10 +41,8 @@ struct AttemptState: Codable, Equatable {
     }
 }
 
-/// Stores the PIN and optional password as salted PBKDF2 hashes. Neither is ever kept in readable form.
+/// Stores the PIN as a salted PBKDF2 hash. It is never kept in readable form.
 struct Credentials {
-    enum Kind: String { case pin, password }
-
     enum Outcome: Equatable {
         case accepted
         case rejected(attemptsLeft: Int)
@@ -68,25 +64,17 @@ struct Credentials {
         return TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1_000_000_000
     }
 
-    func isSet(_ kind: Kind) throws -> Bool { try store.read(kind.rawValue) != nil }
-
-    /// The password replaces the PIN when one is set.
-    func activeKind() throws -> Kind { try isSet(.password) ? .password : .pin }
+    func hasPIN() throws -> Bool { try store.read("pin") != nil }
 
     func setPIN(_ pin: String) throws {
         try Self.validate(pin: pin)
-        try save(pin, as: .pin)
+        let salt = Data(try SecureRandom.bytes(16))
+        let hash = try KeyDerivation.key(secret: pin, salt: salt, iterations: iterations)
+        try store.write(JSONEncoder().encode(StoredHash(salt: salt, hash: hash, iterations: iterations)), for: "pin")
     }
-
-    func setPassword(_ password: String) throws {
-        guard password.count >= 8 else { throw CredentialError.shortPassword }
-        try save(password, as: .password)
-    }
-
-    func removePassword() throws { try store.delete(Kind.password.rawValue) }
 
     func clearAll() throws {
-        for key in [Kind.pin.rawValue, Kind.password.rawValue, "attempts", "biometricState"] { try store.delete(key) }
+        for key in ["pin", "attempts", "biometricState"] { try store.delete(key) }
     }
 
     static func validate(pin: String) throws {
@@ -100,8 +88,8 @@ struct Credentials {
         try attempts().remaining(now: now(), uptime: uptime())
     }
 
-    func verify(_ secret: String, kind: Kind) throws -> Outcome {
-        guard let data = try store.read(kind.rawValue) else { throw CredentialError.notSet }
+    func verify(_ pin: String) throws -> Outcome {
+        guard let data = try store.read("pin") else { throw CredentialError.notSet }
         let stored = try JSONDecoder().decode(StoredHash.self, from: data)
 
         var state = try attempts()
@@ -115,7 +103,7 @@ struct Credentials {
         state.lockedAtUptime = uptime()
         try store.write(JSONEncoder().encode(state), for: "attempts")
 
-        let candidate = try KeyDerivation.key(secret: secret, salt: stored.salt, iterations: stored.iterations)
+        let candidate = try KeyDerivation.key(secret: pin, salt: stored.salt, iterations: stored.iterations)
         if Self.matches(candidate, stored.hash) {
             try store.delete("attempts")
             return .accepted
@@ -126,12 +114,6 @@ struct Credentials {
     private func attempts() throws -> AttemptState {
         guard let data = try store.read("attempts") else { return AttemptState() }
         return try JSONDecoder().decode(AttemptState.self, from: data)
-    }
-
-    private func save(_ secret: String, as kind: Kind) throws {
-        let salt = Data(try SecureRandom.bytes(16))
-        let hash = try KeyDerivation.key(secret: secret, salt: salt, iterations: iterations)
-        try store.write(JSONEncoder().encode(StoredHash(salt: salt, hash: hash, iterations: iterations)), for: kind.rawValue)
     }
 
     /// Takes the same time wherever the first difference is.

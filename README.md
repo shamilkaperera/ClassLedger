@@ -1,12 +1,12 @@
 # ClassLedger
 
-Offline tuition management for iPhone. SwiftUI, SwiftData, CryptoKit, LocalAuthentication and the iOS Keychain. No servers, accounts or outside packages. Requires iOS 17 or later.
+A simple, fully offline iPhone app for tracking which tuition students have paid. SwiftUI, SwiftData, LocalAuthentication, CryptoKit and the iOS Keychain. No servers, accounts or outside packages. Requires iOS 17 or later.
 
 ## Daily use
 
-1. Create a batch once, with its monthly fee.
-2. Add students to it.
-3. Each month, open **Payments** and tap each student who has paid. That is all. The reference code is created for you.
+1. Create a batch with its class places, then add students.
+2. When a student pays, tap the circle next to the name. The receipt code appears with Copy and Share buttons.
+3. For the next month, open **Payments** and tap **Start new period**. Everyone becomes unpaid, and all earlier receipts are kept.
 
 ## Give it to someone with a link (TestFlight)
 
@@ -36,48 +36,26 @@ There is no iPhone simulator for Windows, but the same build run also makes **Cl
 
 Open `ClassLedger.xcodeproj` in Xcode 16 or later, choose your team under Signing & Capabilities, select your iPhone, and press Run.
 
-## Rules the app enforces
+## Good to know
 
-- One full payment per student per month, at the batch's monthly fee. Undo a wrong tick straight away, or reverse it later with a reason.
-- Changing a fee never alters past payments.
-- Payments are never edited or deleted. A reference is never reused, even after a reversal.
-- Student IDs (`CL-0001`) are never reused.
-- Transfers keep history. A late payment counts toward the class the student was in during that month.
-- A student owes nothing for months before joining or while archived. In the month of archiving, nothing is owed.
-- Every change is saved completely or not at all, and is written to the activity log.
-
-## Security
-
-- PIN and password are stored only as salted PBKDF2 hashes in the Keychain, on this device only.
-- After five wrong tries there is a wait, growing from 30 seconds to an hour. Restarting the app or changing the clock does not skip it.
-- The database uses complete file protection, so iOS keeps it encrypted while the phone is locked. This needs a passcode on the iPhone. It is excluded from iCloud backups.
-- Backups use AES-256-GCM with a key derived from your password. Any damaged or altered file is refused.
-- **A forgotten PIN can't be reset.** The only way back in is to delete the app, install it again and restore a backup.
-- CSV files are not encrypted. Treat them as private.
-
-## Backups
-
-Backups appear in the Files app under On My iPhone > ClassLedger > Backups, and can be copied to Windows by cable through Apple Devices or iTunes file sharing. Keep a copy off the phone.
+- Nothing is ever marked paid automatically, and periods change only when you start a new one.
+- A student can be paid once per period. Undoing a tick retires its code for good.
+- Deleting a student keeps the receipts. A batch or place can be deleted only when it has no students.
+- The app locks whenever you leave it, and after three minutes without a touch.
+- After five wrong PINs there is a wait, from 30 seconds up to an hour.
+- **A forgotten PIN can't be reset.** The only way back is to delete the app, install it again and restore a backup.
+- Records are encrypted by iOS while the phone is locked, which needs a passcode on the iPhone. They are left out of iCloud backups.
+- Backup files are encrypted with your password. They also appear in the Files app under On My iPhone > ClassLedger > Backups.
+- Restoring a backup replaces everything in the app, after a confirmation and your PIN.
 
 ## Code layout
 
 | Folder | Contents |
 | --- | --- |
-| `Core` | Periods, money, references, search, CSV, backup encryption |
+| `Core` | Receipt codes, search, validation, backup encryption |
 | `Models` | SwiftData records, linked by UUID |
-| `Services` | `Ledger` (every change), reports, backup and restore |
-| `Security` | Keychain, PIN rules, Face ID, lock window |
+| `Services` | `Ledger` (every change) and backup |
+| `Security` | Keychain, PIN, Face ID, lock window |
 | `Features` | Screens |
-| `ClassLedgerUITests` | A full walkthrough of the app, with pictures on the `screens` branch |
-| `ClassLedgerTests` | 34 automated tests |
-
-`scripts/check_offline.sh` fails the build if network or logging code is ever added.
-
-## Check on your iPhone in Airplane Mode
-
-1. Set a PIN, lock, and unlock with Face ID and with the PIN.
-2. Create a batch with two places, register a student, and transfer them.
-3. Tick the student as paid, undo it, and tick again.
-4. Open the receipt, reverse the payment, and check the activity log.
-5. Create a backup, then restore it. It should report nothing to restore.
-6. Leave the app with a sheet open. The app switcher should show only the cover.
+| `ClassLedgerTests` | Automated tests |
+| `ClassLedgerUITests` | A full walkthrough, with pictures on the `screens` branch |

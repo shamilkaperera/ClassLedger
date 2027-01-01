@@ -4,13 +4,11 @@ import SwiftUI
 @main
 struct ClassLedgerApp: App {
     @State private var security = AppSecurity()
-    @State private var settings = AppSettings()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(security)
-                .environment(settings)
                 .tint(.brand)
         }
     }
@@ -61,7 +59,9 @@ struct RootView: View {
 
     private func openContainer() {
         do {
-            container = try StoreLocation.openContainer()
+            let opened = try StoreLocation.openContainer()
+            try Ledger(opened.mainContext).ensurePeriod()
+            container = opened
             openError = nil
         } catch {
             openError = error.localizedDescription
@@ -69,27 +69,28 @@ struct RootView: View {
     }
 }
 
-enum AppTab: Hashable { case dashboard, students, batches, payments, settings }
+enum AppTab: Hashable { case students, batches, payments, settings }
+
+/// Chosen on the Students screen, or by tapping a class place on the Batches screen.
+struct ClassFilter: Equatable {
+    var batchID: UUID?
+    var placeID: UUID?
+}
 
 struct MainTabs: View {
-    // Reading the phase redraws the tabs when the app returns, so a new month is picked up.
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var tab = AppTab.dashboard
+    @State private var tab = AppTab.students
+    @State private var filter = ClassFilter()
 
     var body: some View {
-        let period = Period.current
         TabView(selection: $tab) {
-            DashboardView(period: period, tab: $tab)
-                .tabItem { Label("Dashboard", systemImage: "square.grid.2x2") }.tag(AppTab.dashboard)
-            StudentsView(period: period)
+            StudentsView(filter: $filter)
                 .tabItem { Label("Students", systemImage: "person.2") }.tag(AppTab.students)
-            BatchesView()
+            BatchesView { filter = $0; tab = .students }
                 .tabItem { Label("Batches", systemImage: "rectangle.stack") }.tag(AppTab.batches)
             PaymentsView()
-                .tabItem { Label("Payments", systemImage: "creditcard") }.tag(AppTab.payments)
+                .tabItem { Label("Payments", systemImage: "checkmark.circle") }.tag(AppTab.payments)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }.tag(AppTab.settings)
         }
-        .id(period)
     }
 }

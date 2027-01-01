@@ -8,7 +8,6 @@ enum BackupError: LocalizedError, Equatable {
     case tooShort
     case tooLarge
     case invalidContents(String)
-    case currencyMismatch(backup: String, current: String)
     case verificationFailed
 
     var errorDescription: String? {
@@ -19,8 +18,6 @@ enum BackupError: LocalizedError, Equatable {
         case .tooShort: return "Use a backup password of at least \(BackupCipher.minimumPasswordLength) characters."
         case .tooLarge: return "This file is too large to be a ClassLedger backup."
         case .invalidContents(let problem): return "The backup failed its integrity check, so nothing was changed. \(problem)"
-        case .currencyMismatch(let backup, let current):
-            return "This backup uses \(backup), but this app has payments in \(current). They can't be combined."
         case .verificationFailed: return "The backup could not be verified after writing, so it was discarded. Try again."
         }
     }
