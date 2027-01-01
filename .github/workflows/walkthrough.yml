@@ -1,0 +1,39 @@
+name: Walk through the app
+
+# Taps through the app on a simulated iPhone and puts pictures on the "screens" branch.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  walkthrough:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Walk through
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available --json | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for r in sorted(devices, reverse=True) if 'iOS' in r for d in devices[r] if 'iPhone' in d['name']))")
+          mkdir -p /tmp/screens
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcodebuild test -project ClassLedger.xcodeproj -scheme Walkthrough -destination "id=$id" \
+            CODE_SIGN_IDENTITY=- > /tmp/screens/full.log 2>&1 || result=1
+          grep -E "error:|warning:|Executed|TEST" /tmp/screens/full.log | sort -u | tee /tmp/screens/summary.txt
+          rm /tmp/screens/full.log
+          exit ${result:-0}
+      - name: Save the pictures
+        if: always()
+        run: |
+          cd /tmp/screens
+          git init -q -b screens && git add -A
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Screens from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screens

@@ -47,6 +47,7 @@
 			children = (
 				C1A550000000000000000004,
 				C1A550000000000000000005,
+				C1A5500000000000000000A5,
 				C1A550000000000000000006,
 			);
 			sourceTree = "<group>";
@@ -56,6 +57,7 @@
 			children = (
 				C1A550000000000000000008,
 				C1A550000000000000000009,
+				C1A5500000000000000000A9,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -163,6 +165,7 @@
 			targets = (
 				C1A550000000000000000001,
 				C1A550000000000000000002,
+				C1A5500000000000000000A2,
 			);
 		};
 		C1A550000000000000000060 /* Debug */ = {
@@ -293,6 +296,97 @@
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
+		};
+		C1A5500000000000000000A2 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1A5500000000000000000D1;
+			buildPhases = (
+				C1A5500000000000000000B0,
+				C1A5500000000000000000B1,
+				C1A5500000000000000000B2,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C1A5500000000000000000C1,
+			);
+			fileSystemSynchronizedGroups = (
+				C1A5500000000000000000A5,
+			);
+			name = ClassLedgerUITests;
+			productName = ClassLedgerUITests;
+			productReference = C1A5500000000000000000A9;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		C1A5500000000000000000A5 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ClassLedgerUITests;
+			sourceTree = "<group>";
+		};
+		C1A5500000000000000000A9 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = ClassLedgerUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		C1A5500000000000000000B0 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1A5500000000000000000B1 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1A5500000000000000000B2 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1A5500000000000000000C0 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C1A550000000000000000003;
+			proxyType = 1;
+			remoteGlobalIDString = C1A550000000000000000001;
+			remoteInfo = ClassLedger;
+		};
+		C1A5500000000000000000C1 = {
+			isa = PBXTargetDependency;
+			target = C1A550000000000000000001;
+			targetProxy = C1A5500000000000000000C0;
+		};
+		C1A5500000000000000000D1 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1A5500000000000000000E2,
+				C1A5500000000000000000E3,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1A5500000000000000000E2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app.uitests;
+				TEST_TARGET_NAME = ClassLedger;
+			};
+			name = Debug;
+		};
+		C1A5500000000000000000E3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.classledger.app.uitests;
+				TEST_TARGET_NAME = ClassLedger;
+			};
+			name = Release;
 		};
 	};
 	rootObject = C1A550000000000000000003;
