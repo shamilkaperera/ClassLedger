@@ -145,6 +145,8 @@ private struct FilterMenu: View {
             .padding(.vertical, 9)
             .background(selection == nil ? Color.card : Color.brand, in: Capsule())
         }
+        // Keeps the two menus in this list row independent of each other.
+        .buttonStyle(.borderless)
     }
 }
 

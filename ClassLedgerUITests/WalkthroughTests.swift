@@ -105,9 +105,9 @@ final class WalkthroughTests: XCTestCase {
         picture("students-one-paid")
 
         // Filter, search, details, move.
-        tap(button("All batches"))
+        tap(app.staticTexts["All batches"].firstMatch)
         tap(app.buttons["2027 Theory"].firstMatch)
-        tap(button("All places"))
+        tap(app.staticTexts["All places"].firstMatch)
         tap(app.buttons["Kuliyapitiya"].firstMatch)
         see("0 of 1 paid")
         picture("filtered")
