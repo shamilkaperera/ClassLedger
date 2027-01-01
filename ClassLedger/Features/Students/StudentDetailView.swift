@@ -30,6 +30,8 @@ private struct StudentDetailContent: View {
 
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
+    @Query private var batches: [Batch]
+    @Query private var places: [ClassPlace]
     @State private var sheet: Sheet?
     @State private var asksToArchive = false
     @State private var error: String?
@@ -90,6 +92,7 @@ private struct StudentDetailContent: View {
             }
 
             Section("Details") {
+                InfoRow(title: "Class", value: ClassNames(batches: batches, places: places).text(student))
                 InfoRow(title: "Phone", value: student.phone)
                 InfoRow(title: "Guardian", value: student.guardianName)
                 InfoRow(title: "Guardian phone", value: student.guardianPhone)
